@@ -236,6 +236,26 @@ input:focus, select:focus, textarea:focus { border-color: var(--green); box-shad
 .cat span { font-size: 26px; line-height: 1; }
 .cat.on { border-color: var(--green); background: #edf6f1; box-shadow: inset 0 0 0 1px var(--green); }
 .cat:active { transform: scale(.95); }
+.cat { position: relative; }
+.cat.on::after {
+  content: '✓'; position: absolute; top: 6px; right: 6px; width: 20px; height: 20px; border-radius: 50%;
+  background: var(--green); color: #fff; font: 700 12px/20px var(--sans); text-align: center;
+}
+
+/* aviso: pode escolher várias categorias */
+.multi {
+  display: flex; align-items: center; gap: 10px; margin: 0 0 12px; padding: 10px 12px;
+  background: #fff7e6; border: 1.5px dashed var(--gold); border-radius: 14px;
+}
+.multi-ic { font-size: 22px; line-height: 1; }
+.multi-tx { flex: 1; min-width: 0; font-size: 14px; line-height: 1.35; }
+.multi-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 8px; margin-bottom: 2px; }
+.multi-top b { font-size: 15px; color: var(--green); }
+.multi-n {
+  flex: none; padding: 4px 10px; border-radius: 99px; background: var(--soft);
+  font: 700 12.5px/1.2 var(--sans); color: var(--muted); white-space: nowrap; transition: background .15s, color .15s;
+}
+.multi-n.tem { background: var(--green); color: #fff; }
 
 .ideia { display: flex; gap: 10px; align-items: flex-start; }
 .ideia + .ideia { margin-top: 12px; }

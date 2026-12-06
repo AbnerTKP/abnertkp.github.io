@@ -304,15 +304,17 @@ function renderDesejo(d) {
 
 function validarDesejo(d) {
   if (d.modo === 'ideias' && !d.ideias.length) return 'Escreva pelo menos uma ideia de presente — ou toque em "Me surpreenda".';
-  if (d.modo === 'surpresa' && !d.cats.length) return 'Escolha pelo menos uma categoria que você curte.';
+  if (d.modo === 'surpresa' && !d.cats.length) return 'Escolha pelo menos uma categoria que você curte — ou toque em "Já sei o que quero".';
   return '';
 }
+
+const contaCats = (n) => (n === 0 ? 'nenhuma ainda' : n === 1 ? '1 escolhida' : `${n} escolhidas`);
 
 /** Monta o editor de desejos dentro de `el` e devolve uma função que lê o valor. */
 function editorDesejo(el, d0) {
   d0 = d0 || {};
   const d = {
-    modo: d0.modo === 'surpresa' ? 'surpresa' : 'ideias',
+    modo: d0.modo === 'ideias' ? 'ideias' : 'surpresa',
     ideias: (d0.ideias && d0.ideias.length ? d0.ideias : [{ t: '', l: '' }]).map((x) => ({ t: x.t || '', l: x.l || '' })),
     cats: [...(d0.cats || [])],
     roupa: d0.roupa || '',
@@ -326,8 +328,8 @@ function editorDesejo(el, d0) {
   const desenhar = () => {
     el.innerHTML = `
       <div class="seg" role="tablist">
-        <button type="button" role="tab" data-modo="ideias" class="${d.modo === 'ideias' ? 'on' : ''}" aria-selected="${d.modo === 'ideias'}">🎯 Já sei o que quero</button>
         <button type="button" role="tab" data-modo="surpresa" class="${d.modo === 'surpresa' ? 'on' : ''}" aria-selected="${d.modo === 'surpresa'}">🎁 Me surpreenda</button>
+        <button type="button" role="tab" data-modo="ideias" class="${d.modo === 'ideias' ? 'on' : ''}" aria-selected="${d.modo === 'ideias'}">🎯 Já sei o que quero</button>
       </div>
       ${
         d.modo === 'ideias'
@@ -345,7 +347,13 @@ function editorDesejo(el, d0) {
           )
           .join('')}</div>
         ${d.ideias.length < 3 ? `<button type="button" class="btn ghost small mais" data-add>+ Adicionar outra opção</button>` : ''}`
-          : `<p class="muted small">Toque nas categorias que você curte (quantas quiser).</p>
+          : `<div class="multi">
+          <span class="multi-ic" aria-hidden="true">✨</span>
+          <div class="multi-tx">
+            <div class="multi-top"><b>Pode escolher várias!</b><span class="multi-n ${d.cats.length ? 'tem' : ''}" data-cont aria-live="polite">${contaCats(d.cats.length)}</span></div>
+            Toque em todas as categorias que você curte.
+          </div>
+        </div>
         <div class="cats">${CATS.map(
           ([id, emo, nome]) => `<button type="button" class="cat ${d.cats.includes(id) ? 'on' : ''}" data-cat="${id}" aria-pressed="${d.cats.includes(id)}"><span>${emo}</span>${nome}</button>`,
         ).join('')}</div>`
@@ -383,6 +391,11 @@ function editorDesejo(el, d0) {
       else d.cats.push(id);
       b.classList.toggle('on', i < 0);
       b.setAttribute('aria-pressed', String(i < 0));
+      const cont = $('[data-cont]', el);
+      if (cont) {
+        cont.textContent = contaCats(d.cats.length);
+        cont.classList.toggle('tem', d.cats.length > 0);
+      }
     }
   });
   const aoDigitar = (e) => {
