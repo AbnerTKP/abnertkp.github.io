@@ -1273,4 +1273,50 @@ async function iniciar() {
   );
 }
 
+/* =================== atualização automática =================== */
+// O GitHub Pages manda o celular guardar os arquivos por 10 minutos.
+// Cada publicação troca o "?v=" no index.html; aqui o site confere se já
+// existe versão nova e, se existir, abre de novo buscando os arquivos novos.
+const VERSAO = new URL(import.meta.url).searchParams.get('v') || '';
+let mexeu = false; // a pessoa já digitou algo nesta tela? então não recarrega sozinho
+document.addEventListener('input', () => (mexeu = true), true);
+
+async function versaoNoAr() {
+  try {
+    const r = await fetch(`${location.pathname}?checar=${Date.now()}`, { cache: 'no-store' });
+    if (!r.ok) return '';
+    return ((await r.text()).match(/app\.js\?v=([\w.-]+)/) || [])[1] || '';
+  } catch {
+    return '';
+  }
+}
+
+function abrirVersao(v) {
+  const u = new URL(location.href);
+  u.searchParams.set('v', v);
+  location.replace(u.href);
+}
+
+async function checarAtualizacao() {
+  if (!VERSAO) return;
+  const v = await versaoNoAr();
+  if (!v || v === VERSAO) return;
+  let jaTentou = false;
+  try {
+    jaTentou = sessionStorage.getItem('amigo-secreto-v') === v;
+    sessionStorage.setItem('amigo-secreto-v', v);
+  } catch {}
+  if (!mexeu && !jaTentou) return abrirVersao(v);
+  if ($('.atualizar')) return;
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'atualizar';
+  b.textContent = '🔄 Tem novidade no site. Toque para atualizar';
+  b.onclick = () => abrirVersao(v);
+  document.body.appendChild(b);
+}
+
+checarAtualizacao();
+document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && checarAtualizacao());
+
 iniciar();

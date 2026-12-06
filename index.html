@@ -14,11 +14,16 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css">
+  <!-- Versão do site: ao publicar uma mudança, troque TODOS os "?v=2" deste arquivo por um número novo.
+       Assim os celulares buscam os arquivos novos em vez de usar a cópia guardada. -->
+  <link rel="stylesheet" href="style.css?v=2">
+  <script type="importmap">
+    { "imports": { "./config.js": "./config.js?v=2", "./cripto.js": "./cripto.js?v=2", "./store.js": "./store.js?v=2" } }
+  </script>
 </head>
 <body>
   <div id="app"><div class="boot"><div class="spinner"></div></div></div>
   <noscript><p style="padding:24px;text-align:center">Ative o JavaScript para usar o amigo secreto.</p></noscript>
-  <script type="module" src="app.js"></script>
+  <script type="module" src="app.js?v=2"></script>
 </body>
 </html>

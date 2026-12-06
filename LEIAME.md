@@ -52,6 +52,7 @@ Cada repositório do GitHub pode ter o próprio site. **Você não precisa apaga
    **`https://SEU-USUARIO.github.io/amigo-secreto/`**
 
 > Para alterar algo depois (ex.: o `config.js`), abra o arquivo no GitHub, clique no lápis ✏️, edite e faça o *commit*. O site atualiza em 1 ou 2 minutos.
+> Depois, no `index.html`, troque **todos** os `?v=` por um número novo (ex.: de `?v=2` para `?v=3`). Assim quem já tinha aberto o site recebe a versão nova sozinho, sem ficar preso na cópia guardada no celular.
 
 ---
 
