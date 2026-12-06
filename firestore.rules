@@ -1,0 +1,102 @@
+rules_version = '2';
+
+// Regras de segurança do Amigo Secreto.
+// Cole tudo isto em: Firebase > Firestore Database > Regras > Publicar.
+// ANTES, troque SEU-EMAIL@gmail.com pelo e-mail do organizador
+// (o mesmo que você cadastrar em Authentication > Usuários).
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function ehAdmin() {
+      return request.auth != null
+        && request.auth.token.email in ['SEU-EMAIL@gmail.com'];
+    }
+
+    function estadoExiste() {
+      return exists(/databases/$(database)/documents/config/estado);
+    }
+
+    function inscricoesAbertas() {
+      return estadoExiste()
+        && get(/databases/$(database)/documents/config/estado).data.status == 'aberto';
+    }
+
+    function texto(v, max) {
+      return v is string && v.size() <= max;
+    }
+
+    function desejoValido() {
+      return request.resource.data.keys().hasOnly(['n', 'd', 'em'])
+        && texto(request.resource.data.n, 60)
+        && request.resource.data.d is map;
+    }
+
+    // Estado público: nome do evento, data, status e nomes de quem entrou.
+    // Participantes só podem ACRESCENTAR o próprio nome, com inscrições abertas.
+    match /config/estado {
+      allow get: if true;
+      allow create, delete: if ehAdmin();
+      allow update: if ehAdmin() || (
+        resource.data.status == 'aberto'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nomes'])
+        && request.resource.data.nomes is list
+        && request.resource.data.nomes.size() == resource.data.nomes.size() + 1
+        && request.resource.data.nomes.hasAll(resource.data.nomes)
+      );
+    }
+
+    // Inscrição. O ID do documento é calculado a partir do e-mail + senha,
+    // então só quem sabe os dois consegue achar. Ninguém (fora o organizador) lista.
+    match /p/{chave} {
+      allow get: if true;
+      allow list: if ehAdmin();
+      allow create: if inscricoesAbertas()
+        && chave.size() == 64
+        && request.resource.data.keys().hasOnly(['nome', 'email', 'eh', 'pub', 'priv', 'iv', 'ent', 'criadoEm', 'viuEm'])
+        && texto(request.resource.data.nome, 60)
+        && request.resource.data.nome.size() > 0
+        && texto(request.resource.data.email, 120)
+        && texto(request.resource.data.eh, 64)
+        && !exists(/databases/$(database)/documents/e/$(request.resource.data.eh))
+        && existsAfter(/databases/$(database)/documents/e/$(request.resource.data.eh));
+      // a pessoa só pode marcar que já viu o resultado
+      allow update: if ehAdmin()
+        || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['viuEm']);
+      allow delete: if ehAdmin();
+    }
+
+    // Trava de e-mail: impede a mesma pessoa de se inscrever duas vezes.
+    match /e/{eh} {
+      allow get: if true;
+      allow list: if ehAdmin();
+      allow create: if inscricoesAbertas() && request.resource.data.keys().hasOnly(['em']);
+      allow update: if false;
+      allow delete: if ehAdmin();
+    }
+
+    // Lista de desejos (o ID é um hash; ninguém lista fora o organizador).
+    match /w/{wid} {
+      allow get: if true;
+      allow list: if ehAdmin();
+      allow create: if inscricoesAbertas() && desejoValido();
+      allow update: if ehAdmin() || (
+        desejoValido()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['d', 'em'])
+      );
+      allow delete: if ehAdmin();
+    }
+
+    // Resultado do sorteio: criptografado com a chave de cada pessoa.
+    // Mesmo quem conseguir ler não entende sem a senha da pessoa.
+    match /r/{chave} {
+      allow get: if true;
+      allow list, write: if ehAdmin();
+    }
+
+    // Coisas só do organizador (ex.: quem não pode tirar quem).
+    match /admin/{doc} {
+      allow read, write: if ehAdmin();
+    }
+  }
+}
